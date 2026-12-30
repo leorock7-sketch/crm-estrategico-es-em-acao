@@ -8,7 +8,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { desc, eq, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { abrirBanco, type Banco, comoUsuario, fecharBanco } from "@/lib/banco/conexao";
 import { erroDoBanco } from "@/lib/banco/erros";
 import { pessoa, registroAuditoria } from "@/lib/banco/esquema";
@@ -21,6 +21,7 @@ import {
   avaliarConsumo,
   categorizarErro,
   CONSULTA_PROTECOES,
+  ESPERA_HTTP_MS,
   executarVerificacoes,
   houveProblema,
   LIMITE_BANCO_BYTES,
@@ -223,6 +224,31 @@ describe("Núcleo do monitoramento", () => {
     expect(avaliarConsumo(LIMITE_BANCO_BYTES * 0.5)).toEqual({ percentual: 50, resultado: "ok", categoria: null });
     expect(avaliarConsumo(LIMITE_BANCO_BYTES * 0.7)).toMatchObject({ resultado: "alerta", categoria: "acima-de-70-por-cento" });
     expect(avaliarConsumo(LIMITE_BANCO_BYTES * 0.85)).toMatchObject({ resultado: "alerta", categoria: "acima-de-85-por-cento" });
+  });
+
+  test("login e aplicação têm 20 s para responder; sem resposta nesse prazo, a falha é registrada", async () => {
+    expect(ESPERA_HTTP_MS).toBe(20_000);
+    const env = { CRM_MONITOR_URL: SEGREDO, CRM_SUPABASE_URL: "https://login.exemplo.test", CRM_SUPABASE_CHAVE_PUBLICA: "chave-ficticia", CRM_APP_URL: "https://app.exemplo.test/" };
+    const espera = vi.spyOn(AbortSignal, "timeout");
+    const rede = vi.spyOn(globalThis, "fetch");
+    try {
+      rede.mockImplementation(async () => Response.json({ situacao: "ok" }));
+      const respondeu = await executarVerificacoes({ postgres: postgresFalso(), env });
+      expect(respondeu.slice(-2).map((l) => [l.verificacao, l.resultado, l.categoria])).toEqual([["autenticacao", "ok", null], ["aplicacao", "ok", null]]);
+      expect(espera.mock.calls).toEqual([[20_000], [20_000]]);
+      expect(rede.mock.calls.map(([url]) => url)).toEqual(["https://login.exemplo.test/auth/v1/health", "https://app.exemplo.test/saude"]);
+      for (const [indice, [, opcoes]] of rede.mock.calls.entries()) expect(opcoes?.signal).toBe(espera.mock.results[indice].value);
+
+      rede.mockImplementation(async () => {
+        throw new DOMException("sem resposta", "TimeoutError");
+      });
+      const semResposta = await executarVerificacoes({ postgres: postgresFalso(), env });
+      expect(semResposta.slice(-2).map((l) => [l.verificacao, l.resultado, l.categoria])).toEqual([["autenticacao", "falha", "tempo-esgotado"], ["aplicacao", "falha", "tempo-esgotado"]]);
+      expect(houveProblema(semResposta)).toBe(true);
+    } finally {
+      rede.mockRestore();
+      espera.mockRestore();
+    }
   });
 
   test("categorias de erro", () => {

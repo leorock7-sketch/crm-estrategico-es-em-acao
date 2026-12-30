@@ -7,7 +7,7 @@
 | 0.3 | 07/11/2026 | Monitor ativado pelo gestor (teste de quatro semanas iniciado) e rotina diária de cópias no Agendador de Tarefas do Windows (D-084). |
 | 0.4 | 07/11/2026 | Reativação da tarefa diária, conferência da chave com abertura de cópia existente e reserva do segundo projeto do Supabase para outra ferramenta (D-085). |
 | 0.5 | 07/11/2026 | Chave privada conferida pelo arquivo local, sem gerenciador de senhas; segunda cópia segura da chave pendente antes de dados reais (D-086). |
-| 0.9 | 30/12/2026 | Variável `CRM_APP_URL` cadastrada pelo gestor; o monitor do GitHub passa a verificar também a aplicação (execução 123, cinco verificações aprovadas). |
+| 0.9 | 30/12/2026 | Variável `CRM_APP_URL` cadastrada pelo gestor; o monitor do GitHub passa a verificar também a aplicação (execução 123, cinco verificações aprovadas) e espera até 20 s pela resposta (D-093). |
 | 0.8 | 30/12/2026 | Auditoria operacional (D-092): monitoramento, cópias, chave e ensaio de restauração; variável `CRM_APP_URL` a cadastrar; D-091 publicada em produção e versão de reversão atualizada. |
 | 0.7 | 08/11/2026 | P-071 (D-088): desempenho após a otimização, ferramentas de medição, ociosidade configurável das conexões, publicação em produção e reversão. |
 | 0.6 | 08/11/2026 | Etapa 7B (D-087): site de testes no Netlify Free, público e protegido pelo login e pelas permissões do CRM; resultados de T2, T3, T4 e T8; diagnóstico do desempenho; procedimento de contas e roteiro para os colegas, que só serão convidados depois da aprovação do gestor. |
@@ -82,7 +82,7 @@ Limites e condições dos fornecedores, conferidos em 07/11/2026 nas páginas of
 
 **Limitações observadas:**
 
-- A primeira resposta da aplicação depois de um período parada levou de 3,4 a 7,0 s nas medidas de 30/12/2026, inclusive 6,8 s na execução 123; o monitor desiste em 10 s. Uma partida mais lenta pode gerar alarme falso: repetir a execução antes de concluir que há indisponibilidade.
+- A primeira resposta da aplicação depois de um período parada levou de 3,4 a 8,0 s nas medidas de 30/12/2026, inclusive 6,8 s na execução 123. Por isso, o monitor espera até 20 s pela resposta do login e da aplicação (D-093; antes, 10 s). Se ainda assim houver falha `tempo-esgotado`, repetir a execução antes de concluir que há indisponibilidade.
 - O GitHub desativa o agendamento após 60 dias sem atividade no repositório. Contados da última atividade antes desta auditoria (09/11/2026), venceriam em 08/01/2027. Durante o desenvolvimento da outra ferramenta (D-092) o repositório pode ficar parado: conferir `npm run monitor:conferir` pelo menos uma vez por mês.
 
 ## 3. Consumo e limites 🔧 (P-067)
