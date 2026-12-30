@@ -21,6 +21,12 @@ export const LIMITE_BANCO_BYTES = 500 * 1024 * 1024;
 export const ALERTAS_CONSUMO = { atencao: 0.7, critico: 0.85 };
 
 /**
+ * Espera máxima por resposta do login e da aplicação (D-093). A aplicação leva até cerca de 8 s para
+ * responder depois de um período parada; com 10 s, uma partida mais lenta geraria alarme falso.
+ */
+export const ESPERA_HTTP_MS = 20_000;
+
+/**
  * Tabelas sem as proteções do banco: regras de acesso ligadas e forçadas, gatilho de auditoria e
  * bloqueio de esvaziamento (C6). Sem gatilho de auditoria por desenho: a própria auditoria e a tabela-mãe
  * stakeholder (só identificador e tipo; as alterações ficam auditadas em pessoa e instituicao). Lê só o catálogo do PostgreSQL,
@@ -149,7 +155,7 @@ export async function verificarBanco(postgres, url) {
 export async function verificarHttp(verificacao, url, cabecalhos = {}, aceitar = () => true) {
   const inicio = agora();
   try {
-    const resposta = await fetch(url, { headers: cabecalhos, redirect: "manual", signal: AbortSignal.timeout(10_000) });
+    const resposta = await fetch(url, { headers: cabecalhos, redirect: "manual", signal: AbortSignal.timeout(ESPERA_HTTP_MS) });
     const duracao = Math.round(agora() - inicio);
     if (resposta.status !== 200) return linha(verificacao, "falha", duracao, `http-${resposta.status}`);
     const corpo = await resposta.json().catch(() => null);

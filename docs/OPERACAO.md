@@ -7,6 +7,7 @@
 | 0.3 | 07/11/2026 | Monitor ativado pelo gestor (teste de quatro semanas iniciado) e rotina diária de cópias no Agendador de Tarefas do Windows (D-084). |
 | 0.4 | 07/11/2026 | Reativação da tarefa diária, conferência da chave com abertura de cópia existente e reserva do segundo projeto do Supabase para outra ferramenta (D-085). |
 | 0.5 | 07/11/2026 | Chave privada conferida pelo arquivo local, sem gerenciador de senhas; segunda cópia segura da chave pendente antes de dados reais (D-086). |
+| 0.9 | 30/12/2026 | Variável `CRM_APP_URL` cadastrada pelo gestor; o monitor do GitHub passa a verificar também a aplicação (execução 123, cinco verificações aprovadas) e espera até 20 s pela resposta (D-093). |
 | 0.8 | 30/12/2026 | Auditoria operacional (D-092): monitoramento, cópias, chave e ensaio de restauração; variável `CRM_APP_URL` a cadastrar; D-091 publicada em produção e versão de reversão atualizada. |
 | 0.7 | 08/11/2026 | P-071 (D-088): desempenho após a otimização, ferramentas de medição, ociosidade configurável das conexões, publicação em produção e reversão. |
 | 0.6 | 08/11/2026 | Etapa 7B (D-087): site de testes no Netlify Free, público e protegido pelo login e pelas permissões do CRM; resultados de T2, T3, T4 e T8; diagnóstico do desempenho; procedimento de contas e roteiro para os colegas, que só serão convidados depois da aprovação do gestor. |
@@ -21,7 +22,7 @@ Legenda: ✅ Aprovado · 🔧 Proposta técnica · ⏳ Pendente.
 |---|---|---|
 | Banco e login | Supabase Free, conta pessoal do gestor, projeto `crm-es-em-acao-dev` (São Paulo), descartável, só dados fictícios | Em uso |
 | Aplicação | Netlify Free, site de testes `crm-estrategico-es-em-acao-testes` (D-087) | Publicado e público desde 08/11/2026, só com dados fictícios; colegas ainda não convidados (seção 7) |
-| Monitoramento | GitHub Actions do repositório público | Ativo desde 07/11/2026 para banco, proteções, consumo e login; a aplicação depende da variável `CRM_APP_URL` (seção 2) |
+| Monitoramento | GitHub Actions do repositório público | Ativo desde 07/11/2026 para banco, proteções, consumo e login, e desde 30/12/2026 também para a aplicação (seção 2) |
 | Cópias de segurança | pg_dump (PostgreSQL 17.11) e age 1.3.2 no computador do gestor, sem Docker | Em uso com dados fictícios |
 
 Limites e condições dos fornecedores, conferidos em 07/11/2026 nas páginas oficiais (podem mudar sem aviso):
@@ -67,11 +68,11 @@ Limites e condições dos fornecedores, conferidos em 07/11/2026 nas páginas of
 | Histórico desde 07/11/2026 | 122 execuções: 121 com sucesso e 1 cancelada; nenhuma falha de banco, proteções, consumo ou login |
 | Execução cancelada (19/12/2026, 01:14 UTC) | O passo que baixa o script ficou parado no GitHub até o limite de 5 minutos do fluxo. As verificações do CRM nem começaram; a execução seguinte, 14 horas depois, teve sucesso |
 | Execuções ausentes | 08 a 30/11: 69 de 69 agendadas. 01 a 29/12: 48 concluídas de 87 previstas. O agendamento não mudou; o GitHub passou a atrasar ou descartar execuções, limitação já prevista na seção 1. Maior intervalo sem verificação: 32,6 horas; quatro intervalos acima de 26 horas |
-| Aplicação (`/saude`) | **Não verificada pelo GitHub:** o fluxo lê o endereço da variável de repositório `CRM_APP_URL`, ausente segundo a conferência do gestor; sem ela, o monitor marca a aplicação como `ignorada` e a execução termina com sucesso. O detalhe das execuções exige login no GitHub e não foi lido nesta auditoria |
+| Aplicação (`/saude`) | ✅ Verificada pelo GitHub desde a execução 123, de 30/12/2026 às 19:23 UTC (abaixo). **Antes dela, não era verificada:** o fluxo lê o endereço da variável de repositório `CRM_APP_URL`, ausente segundo a conferência do gestor; sem ela, o monitor marca a aplicação como `ignorada` e a execução termina com sucesso. O detalhe das execuções exige login no GitHub e não foi lido nesta auditoria |
 | `npm run monitor:conferir` | Sem problemas: fluxo ativo, última execução com sucesso |
 | Verificação completa no computador de desenvolvimento, com `CRM_APP_URL` | Banco, proteções, consumo (4,5%), login e aplicação aprovados |
 
-**Pendente — cadastrar `CRM_APP_URL` (gestor).** É uma **variável**, não um segredo: o endereço é público.
+**Resolvido em 30/12/2026 — `CRM_APP_URL` cadastrada pelo gestor.** Na execução manual 123, com o resumo conferido pelo gestor, as cinco verificações foram aprovadas: banco (1,2 s), proteções (0,2 s), consumo (4,5% do limite), login (1,3 s) e aplicação (6,8 s). O procedimento fica para referência, por exemplo se o endereço mudar. É uma **variável**, não um segredo: o endereço é público.
 
 1. No GitHub, abrir o repositório e entrar em *Settings > Secrets and variables > Actions*.
 2. Abrir a aba **Variables** (não *Secrets*) e clicar em **New repository variable**.
@@ -81,7 +82,7 @@ Limites e condições dos fornecedores, conferidos em 07/11/2026 nas páginas of
 
 **Limitações observadas:**
 
-- A primeira resposta da aplicação depois de um período parada levou de 3,4 a 7,0 s em três medidas de 30/12/2026; o monitor desiste em 10 s. Com a variável cadastrada, uma partida mais lenta pode gerar alarme falso: repetir a execução antes de concluir que há indisponibilidade.
+- A primeira resposta da aplicação depois de um período parada levou de 3,4 a 8,0 s nas medidas de 30/12/2026, inclusive 6,8 s na execução 123. Por isso, o monitor espera até 20 s pela resposta do login e da aplicação (D-093; antes, 10 s). Se ainda assim houver falha `tempo-esgotado`, repetir a execução antes de concluir que há indisponibilidade.
 - O GitHub desativa o agendamento após 60 dias sem atividade no repositório. Contados da última atividade antes desta auditoria (09/11/2026), venceriam em 08/01/2027. Durante o desenvolvimento da outra ferramenta (D-092) o repositório pode ficar parado: conferir `npm run monitor:conferir` pelo menos uma vez por mês.
 
 ## 3. Consumo e limites 🔧 (P-067)
