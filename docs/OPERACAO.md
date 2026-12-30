@@ -7,6 +7,7 @@
 | 0.3 | 07/11/2026 | Monitor ativado pelo gestor (teste de quatro semanas iniciado) e rotina diária de cópias no Agendador de Tarefas do Windows (D-084). |
 | 0.4 | 07/11/2026 | Reativação da tarefa diária, conferência da chave com abertura de cópia existente e reserva do segundo projeto do Supabase para outra ferramenta (D-085). |
 | 0.5 | 07/11/2026 | Chave privada conferida pelo arquivo local, sem gerenciador de senhas; segunda cópia segura da chave pendente antes de dados reais (D-086). |
+| 0.8 | 30/12/2026 | Auditoria operacional (D-092): monitoramento, cópias, chave e ensaio de restauração; variável `CRM_APP_URL` a cadastrar; D-091 publicada em produção e versão de reversão atualizada. |
 | 0.7 | 08/11/2026 | P-071 (D-088): desempenho após a otimização, ferramentas de medição, ociosidade configurável das conexões, publicação em produção e reversão. |
 | 0.6 | 08/11/2026 | Etapa 7B (D-087): site de testes no Netlify Free, público e protegido pelo login e pelas permissões do CRM; resultados de T2, T3, T4 e T8; diagnóstico do desempenho; procedimento de contas e roteiro para os colegas, que só serão convidados depois da aprovação do gestor. |
 
@@ -20,14 +21,14 @@ Legenda: ✅ Aprovado · 🔧 Proposta técnica · ⏳ Pendente.
 |---|---|---|
 | Banco e login | Supabase Free, conta pessoal do gestor, projeto `crm-es-em-acao-dev` (São Paulo), descartável, só dados fictícios | Em uso |
 | Aplicação | Netlify Free, site de testes `crm-estrategico-es-em-acao-testes` (D-087) | Publicado e público desde 08/11/2026, só com dados fictícios; colegas ainda não convidados (seção 7) |
-| Monitoramento | GitHub Actions do repositório público | Preparado; ativação depende de cadastrar os segredos (seção 2) |
+| Monitoramento | GitHub Actions do repositório público | Ativo desde 07/11/2026 para banco, proteções, consumo e login; a aplicação depende da variável `CRM_APP_URL` (seção 2) |
 | Cópias de segurança | pg_dump (PostgreSQL 17.11) e age 1.3.2 no computador do gestor, sem Docker | Em uso com dados fictícios |
 
 Limites e condições dos fornecedores, conferidos em 07/11/2026 nas páginas oficiais (podem mudar sem aviso):
 
 | Fornecedor | Limite ou condição | Efeito para o CRM |
 |---|---|---|
-| Supabase Free | Banco de 500 MB; 5 GB de transferência por mês; 1 GB de arquivos; 50 mil usuários ativos por mês; até 2 projetos gratuitos ativos | O segundo projeto gratuito está reservado para outra ferramenta institucional indicada pelo gestor (a mesma da V3-07) e não será usado pelo CRM (D-085). Banco de desenvolvimento com 21 MB (4,2%) em 07/11/2026. O CRM não usa armazenamento de arquivos nem funções do Supabase |
+| Supabase Free | Banco de 500 MB; 5 GB de transferência por mês; 1 GB de arquivos; 50 mil usuários ativos por mês; até 2 projetos gratuitos ativos | O segundo projeto gratuito está reservado para outra ferramenta institucional indicada pelo gestor (a mesma da V3-07) e não será usado pelo CRM (D-085). Banco de desenvolvimento com 21 MB (4,2%) em 07/11/2026 e 4,5% do limite em 30/12/2026. O CRM não usa armazenamento de arquivos nem funções do Supabase |
 | Supabase Free | Projeto pausado após cerca de 7 dias de pouca atividade, **sem garantia** de que consultas evitem a pausa | Monitoramento reduz o risco; reativação manual (seção 4) |
 | Supabase Free | Sem cópias automáticas, sem recuperação a um ponto no tempo e sem download de cópias | Cópias próprias (seção 5) |
 | Netlify Free | 300 créditos por mês, limite rígido; ao esgotar, **todos** os sites da conta param até o ciclo seguinte; publicação em produção gasta 15 créditos; prévias não gastam | Sem cobrança, mas com interrupção. Consumo real só será conhecido nos testes T3 e T4 |
@@ -58,6 +59,30 @@ Limites e condições dos fornecedores, conferidos em 07/11/2026 nas páginas of
 **Conferência da própria automação:** `npm run monitor:conferir` consulta a API pública do GitHub e acusa fluxo desativado, execução com falha ou mais de 26 horas sem execução concluída.
 
 **Procedimento manual alternativo** (se o fluxo for desativado ou o GitHub estiver indisponível): reativar o fluxo na aba Actions (*Enable workflow*); enquanto isso, rodar `npm run monitor:verificar` no computador de desenvolvimento pelo menos uma vez por dia útil. Não se fazem commits artificiais para manter o repositório "ativo".
+
+### Auditoria de 30/12/2026 (D-092)
+
+| Item | Resultado |
+|---|---|
+| Histórico desde 07/11/2026 | 122 execuções: 121 com sucesso e 1 cancelada; nenhuma falha de banco, proteções, consumo ou login |
+| Execução cancelada (19/12/2026, 01:14 UTC) | O passo que baixa o script ficou parado no GitHub até o limite de 5 minutos do fluxo. As verificações do CRM nem começaram; a execução seguinte, 14 horas depois, teve sucesso |
+| Execuções ausentes | 08 a 30/11: 69 de 69 agendadas. 01 a 29/12: 48 concluídas de 87 previstas. O agendamento não mudou; o GitHub passou a atrasar ou descartar execuções, limitação já prevista na seção 1. Maior intervalo sem verificação: 32,6 horas; quatro intervalos acima de 26 horas |
+| Aplicação (`/saude`) | **Não verificada pelo GitHub:** o fluxo lê o endereço da variável de repositório `CRM_APP_URL`, ausente segundo a conferência do gestor; sem ela, o monitor marca a aplicação como `ignorada` e a execução termina com sucesso. O detalhe das execuções exige login no GitHub e não foi lido nesta auditoria |
+| `npm run monitor:conferir` | Sem problemas: fluxo ativo, última execução com sucesso |
+| Verificação completa no computador de desenvolvimento, com `CRM_APP_URL` | Banco, proteções, consumo (4,5%), login e aplicação aprovados |
+
+**Pendente — cadastrar `CRM_APP_URL` (gestor).** É uma **variável**, não um segredo: o endereço é público.
+
+1. No GitHub, abrir o repositório e entrar em *Settings > Secrets and variables > Actions*.
+2. Abrir a aba **Variables** (não *Secrets*) e clicar em **New repository variable**.
+3. *Name*: `CRM_APP_URL`. *Value*: `https://crm-estrategico-es-em-acao-testes.netlify.app`. Clicar em **Add variable**.
+4. Na aba *Actions*, abrir o fluxo **Monitoramento**, clicar em **Run workflow** e confirmar na `main`.
+5. Abrir a execução: o resumo deve mostrar a linha `aplicacao` com resultado `ok`, e não mais `ignorada`.
+
+**Limitações observadas:**
+
+- A primeira resposta da aplicação depois de um período parada levou de 3,4 a 7,0 s em três medidas de 30/12/2026; o monitor desiste em 10 s. Com a variável cadastrada, uma partida mais lenta pode gerar alarme falso: repetir a execução antes de concluir que há indisponibilidade.
+- O GitHub desativa o agendamento após 60 dias sem atividade no repositório. Contados da última atividade antes desta auditoria (09/11/2026), venceriam em 08/01/2027. Durante o desenvolvimento da outra ferramenta (D-092) o repositório pode ficar parado: conferir `npm run monitor:conferir` pelo menos uma vez por mês.
 
 ## 3. Consumo e limites 🔧 (P-067)
 
@@ -121,6 +146,29 @@ Tarefa **"CRM - copia diaria (desenvolvimento)"** no Agendador de Tarefas do Win
 **Limites:** depende do computador ligado e do usuário conectado. A conferência lê a pasta do Google Drive para computador; o envio à nuvem é feito pelo próprio aplicativo do Google Drive. A tarefa executa os scripts do repositório local, que precisa estar na `main` com esta rotina.
 
 **Desativação de 07/11/2026 — causa não identificada (D-085).** A definição da tarefa foi alterada às 18:25:33 (desabilitada) e às 18:33:46 (habilitada de novo), sem comando desta rotina nem da sessão de testes. Os dois horários coincidem com o desligamento da tela ou espera do computador (o serviço de notificações do Windows encerrou a sessão do usuário às 18:25:33) e com a volta (eventos de energia às 18:33:47); na volta, as tarefas do OneDrive do mesmo usuário foram regravadas no mesmo segundo. O Windows não foi reiniciado nesse intervalo e o histórico do Agendador está desligado neste computador, por isso **a causa não pôde ser identificada com certeza**. Se a tarefa aparecer desabilitada de novo em `npm run backup:conferir`, investigar antes de reabilitar; ligar o histórico do Agendador (Agendador de Tarefas > *Habilitar Histórico de Todas as Tarefas*, com permissão de administrador) ajuda a identificar a origem.
+
+### Auditoria de 30/12/2026 (D-092)
+
+| Item | Resultado |
+|---|---|
+| Tarefa do Windows | Habilitada, inclusive depois de o Windows ser iniciado em 28/12/2026; executada pelo Agendador em 30/12/2026, sem pendências |
+| Resultado `2` no Agendador | **Não é falha:** é o código de pendência a avisar. Vinha do ensaio mensal, vencido desde 08/12/2026; resolvido com o ensaio de 30/12/2026 |
+| Cópias existentes | 7 cópias íntegras em cada destino, de acordo com a retenção: SHA-256 conferido com o manifesto e só arquivos criptografados |
+| Google Drive | Sincronização completa: os 28 arquivos das 7 cópias aparecem na nuvem, com os mesmos tamanhos dos locais |
+| Regularidade | Cópia em 34 de 54 dias (07/11 a 30/12/2026). Maior intervalo: 7 dias, de 21 a 28/12. Dos 20 dias sem cópia, em 15 os eventos de energia do Windows indicam computador desligado ou suspenso a partir das 12:30 ou antes, e em 11/11 houve a falha abaixo. Em 12/11, 17/11, 22/11 e 14/12 há sinais de uso depois das 12:30 sem execução da tarefa; a causa não pôde ser determinada, porque o histórico do Agendador está desligado |
+| Falha registrada | 11/11/2026, às 19:39, logo depois de o computador voltar da espera (`falha-na-copia`; o registro não guarda a causa). As cópias anteriores foram preservadas e a rotina voltou a funcionar em 13/11. As outras quatro falhas são de 07/11, durante a implantação da rotina |
+| Chave privada | Corresponde à chave pública das cópias e abriu, só na memória, os 3 arquivos da cópia de 30/12/2026 |
+| `npm run backup:comparar` | 44 tabelas; nenhuma com menos registros que a última cópia |
+
+O que está e o que não está comprovado:
+
+| Pergunta | Situação |
+|---|---|
+| a) As cópias são criadas e estão íntegras? | ✅ Comprovado em 30/12/2026 |
+| b) A cópia restaura num PostgreSQL isolado? | ✅ Comprovado em 30/12/2026, com a cópia do mesmo dia: 4 conferências e 55 regras de acesso aprovadas no banco restaurado, em 44 s. O aviso de que o esquema `public` já existe vem do próprio banco temporário |
+| c) O login completo do Supabase Auth pode ser restaurado? | ❌ **Não comprovado** (seção 6) |
+
+**Exposição atual:** se o banco for perdido, perde-se o que foi registrado depois da última cópia — até 7 dias, no pior intervalo observado. Com dados fictícios, o efeito é pequeno; para dados reais, uma rotina que depende de um computador pessoal ligado não basta.
 
 ## 6. Restauração num projeto Supabase ⏳
 
@@ -221,6 +269,19 @@ Ferramentas (somente leitura, salvo onde indicado; contas fictícias): `hospedag
 **Sequência (depende de aprovação final do gestor):** (1) merge do Pull Request da Etapa 7B na `main`; (2) troca da base do Pull Request da P-071 para a `main`, conferência do GitHub Actions e merge; (3) `CRM_BANCO_OCIOSIDADE_S=60` também no contexto de produção; (4) o mesmo commit da `main` levado ao ramo `hospedagem-producao` (15 créditos); (5) conferências: segurança (T8), equivalência com a prévia, tempos e avaliação pessoal do gestor.
 
 **Reversão para a versão atual (`038945d`, publicação `6af0002`), sem custo de publicação:** no painel do Netlify, *Deploys* › publicação `6af0002` › **Publish deploy**, e **Lock to stop auto publishing** até a correção; remover `CRM_BANCO_OCIOSIDADE_S` do contexto de produção. No Git, sem reescrever o histórico: reverter os merges por Pull Request e só então destravar a publicação automática.
+
+### Versões em produção e reversão (atualizado em 30/12/2026)
+
+| Versão | Commit | Publicação | Data |
+|---|---|---|---|
+| **Atual** — D-091, botão "Limpar" | `c514860` | `6b354f6` | 30/12/2026 |
+| **Reversão** — D-090 | `bf14c0a` | `6af105c` | 08/11/2026 |
+
+Para reverter, sem custo de publicação: painel do Netlify, *Deploys* › publicação `6af105c` › **Publish deploy**, e **Lock to stop auto publishing** até a correção. O procedimento acima, que cita `038945d`, fica como registro da publicação de 08/11/2026.
+
+**Conferências da D-091 em produção (30/12/2026):** segurança, 24 de 24; `/saude` com HTTP 200; login e painéis disponíveis; depois de "Limpar", campos e números voltam ao estado sem filtro no painel geral e no painel do projeto, assim como ao voltar e avançar no navegador. O mesmo roteiro, aplicado à versão anterior, acusou o defeito. Regressão: 30 páginas e 40 arquivos R1 a R5, com oito contas, idênticos aos da versão anterior no mesmo dia. Antes da publicação: 487 testes unitários, 82 de regras (7 fora do escopo) e compilação aprovados.
+
+**Créditos:** 299 de 300 disponíveis antes da publicação (leitura do gestor no painel). Depois, cerca de 280, por estimativa: 15 da publicação e alguns dos testes.
 
 ### Contas individuais de teste para os colegas (só depois da liberação pelo gestor)
 
